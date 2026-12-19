@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>口語翻譯（iPhone 版）</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="口語翻譯">
+<meta name="claude:search" content="手機用的雙向口語翻譯小工具，介面為繁體中文。按下麥克風或打字輸入一句話，就會在中文與英文、日文、印尼文、越南文、菲律賓語、泰文之間翻譯，並把譯文念出來給對方聽。畫面分成「我說」和「對方說」兩個大按鈕，下方是對話紀錄，像旅行翻譯機或口譯 App。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#121417);--card:light-dark(#ffffff,#1c1f24);--ink:light-dark(#16181c,#eef0f2);--mute:light-dark(#5d636c,#a3a9b2);--line:light-dark(#e3e1dc,#2c3037);--me:#0b5d63;--me2:light-dark(#e3f1f1,#123336);--them:#e0532b;--them2:light-dark(#fdebe4,#3a1d14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+main{max-width:640px;margin:0 auto;padding:16px 16px 40px;display:flex;flex-direction:column;gap:14px;min-height:100dvh}
+h1{font-size:32px;line-height:1.05;margin:4px 0 0;font-weight:700}
+.sub{color:var(--mute);margin:0;font-size:14px}
+.langs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.langs button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 16px "Noto Sans TC",sans-serif;cursor:pointer}
+.langs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--them);outline-offset:2px}
+.pads{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pad{border:0;border-radius:22px;min-height:150px;padding:18px 14px;color:#fff;font:700 22px/1.2 "Noto Sans TC",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;text-align:center}
+.pad small{font-weight:400;font-size:14px;opacity:.9}
+.pad svg{width:40px;height:40px}
+#bMe{background:var(--me)}#bThem{background:var(--them)}
+.pad.live{animation:p 1s infinite}
+@keyframes p{50%{transform:scale(.97);filter:brightness(1.15)}}
+@media(prefers-reduced-motion:reduce){.pad.live{animation:none;outline:4px solid var(--ink)}}
+.typebox{display:flex;flex-direction:column;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px}
+textarea{width:100%;min-height:64px;border:0;background:transparent;color:var(--ink);font:16px/1.5 "Noto Sans TC",sans-serif;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1;min-height:44px;border-radius:12px;border:0;font:500 16px "Noto Sans TC",sans-serif;color:#fff;cursor:pointer}
+.row .me{background:var(--me)}.row .them{background:var(--them)}
+.hint{font-size:13px;color:var(--mute);margin:0}
+#status{min-height:1.5em;font-size:14px;color:var(--mute);margin:0}
+#log{display:flex;flex-direction:column;gap:12px}
+.msg{border-radius:18px;padding:14px 16px;background:var(--me2)}
+.msg.them{background:var(--them2)}
+.who{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+.src{margin:4px 0 6px;color:var(--mute)}
+.out{font-size:24px;line-height:1.35;font-weight:500;margin:0;overflow-wrap:anywhere}
+.back{font-size:14px;color:var(--mute);margin:6px 0 0}
+.acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.acts button{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 15px "Noto Sans TC",sans-serif;cursor:pointer}
+.empty{color:var(--mute);text-align:center;padding:24px 8px;border:1.5px dashed var(--line);border-radius:18px}
+#big{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;justify-content:center;padding:24px;gap:20px;z-index:9}
+#big.on{display:flex}
+#bigTxt{font-size:clamp(32px,9vw,64px);line-height:1.25;font-weight:700;overflow-wrap:anywhere;margin:0}
+#big button{min-height:52px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font:500 18px "Noto Sans TC",sans-serif}
+footer{margin-top:auto;display:flex;justify-content:flex-end}
+footer button{min-height:44px;background:none;border:0;color:var(--mute);font:14px "Noto Sans TC",sans-serif;text-decoration:underline;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>口語翻譯</h1>
+    <p class="sub">選對方的語言，按下按鈕說話，翻譯會直接念出來。</p>
+  </header>
+
+  <nav class="langs" id="langs" aria-label="對方的語言"></nav>
+
+  <section class="pads">
+    <button class="pad" id="bMe" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      我說中文<small id="meSub">翻成英文念出來</small>
+    </button>
+    <button class="pad" id="bThem" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      <span id="themTitle">Speak English</span><small>對方說，翻成中文</small>
+    </button>
+  </section>
+  <p id="status" role="status"></p>
+
+  <section class="typebox">
+    <textarea id="txt" placeholder="也可以在這裡打字，或用手機鍵盤上的麥克風說話"></textarea>
+    <div class="row">
+      <button class="me" id="tMe" type="button">中文 → <span id="tMeL">英文</span></button>
+      <button class="them" id="tThem" type="button"><span id="tThemL">英文</span> → 中文</button>
+    </div>
+    <p class="hint" id="micHint">第一次按麥克風時，iPhone 會詢問是否允許麥克風與語音辨識，請按「允許」。如果還是不能收音，請到「設定 > Siri」開啟 Siri，或改用鍵盤上的麥克風輸入。</p>
+  </section>
+
+  <section id="log" aria-live="polite"><div class="empty">對話會顯示在這裡</div></section>
+
+  <footer><button id="clear" type="button">清除對話</button></footer>
+</main>
+
+<div id="big" role="dialog" aria-label="大字給對方看">
+  <p id="bigTxt"></p>
+  <button id="bigClose" type="button">關閉</button>
+</div>
+
+<script>
+{
+const L=[
+ {k:'en',zh:'英文',speak:'Speak English',bcp:'en-US'},
+ {k:'ja',zh:'日文',speak:'日本語で話す',bcp:'ja-JP'},
+ {k:'id',zh:'印尼文',speak:'Bicara Bahasa Indonesia',bcp:'id-ID'},
+ {k:'vi',zh:'越南文',speak:'Nói tiếng Việt',bcp:'vi-VN'},
+ {k:'tl',zh:'菲律賓語',speak:'Magsalita sa Filipino',bcp:'fil-PH',g:'tl'},
+ {k:'th',zh:'泰文',speak:'พูดภาษาไทย',bcp:'th-TH'}
+];
+const ZH={bcp:'zh-TW',g:'zh-TW'};
+const $=i=>document.getElementById(i);
+let cur=L[0],log=[],rec=null,listening=null,heard='',busy=false;
+try{const s=JSON.parse(localStorage.getItem('xl')||'{}');cur=L.find(l=>l.k===s.lang)||L[0];log=Array.isArray(s.log)?s.log.slice(-40):[]}catch(e){}
+const save=()=>{try{localStorage.setItem('xl',JSON.stringify({lang:cur.k,log:log.slice(-40)}))}catch(e){}};
+const status=t=>$('status').textContent=t;
+const gcode=l=>l.g||l.k;
+
+function drawLangs(){
+  $('langs').innerHTML=L.map(l=>`<button type="button" data-k="${l.k}" aria-pressed="${l===cur}">${l.zh}</button>`).join('');
+  $('meSub').textContent='翻成'+cur.zh+'念出來';
+  $('themTitle').textContent=cur.speak;
+  $('tMeL').textContent=cur.zh;$('tThemL').textContent=cur.zh;
+}
+$('langs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cur=L.find(l=>l.k===b.dataset.k);drawLangs();save()});
+
+function drawLog(){
+  const el=$('log');el.textContent='';
+  if(!log.length){el.innerHTML='<div class="empty">對話會顯示在這裡</div>';return}
+  [...log].reverse().forEach((m,ri)=>{
+    const i=log.length-1-ri,d=document.createElement('div');
+    d.className='msg'+(m.dir==='in'?' them':'');
+    const lang=L.find(l=>l.k===m.lang)||L[0];
+    d.innerHTML=`<div class="who"><span></span><span></span></div><p class="src"></p><p class="out"></p>${m.back?'<p class="back"></p>':''}<div class="acts"><button type="button" data-a="say">再念一次</button><button type="button" data-a="big">大字顯示</button></div>`;
+    d.querySelector('.who span').textContent=m.dir==='in'?'對方（'+lang.zh+'）→ 中文':'我 → '+lang.zh;
+    d.querySelector('.who span:last-child').textContent=m.t||'';
+    d.querySelector('.src').textContent=m.src;
+    d.querySelector('.out').textContent=m.out;
+    if(m.back)d.querySelector('.back').textContent='意思確認：'+m.back;
+    d.dataset.i=i;el.append(d);
+  });
+}
+$('log').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const m=log[+b.closest('.msg').dataset.i];if(!m)return;
+  if(b.dataset.a==='say')speak(m.out,m.dir==='in'?ZH:(L.find(l=>l.k===m.lang)||L[0]));
+  else{$('bigTxt').textContent=m.out;$('big').classList.add('on')}
+});
+$('bigClose').addEventListener('click',()=>$('big').classList.remove('on'));
+$('clear').addEventListener('click',()=>{log=[];save();drawLog()});
+
+function speak(text,lang){
+  const s=window.speechSynthesis;if(!s){status('這個瀏覽器不能念出聲音，請直接給對方看文字。');return}
+  try{
+    s.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang.bcp;
+    const pre=lang.bcp.slice(0,2).toLowerCase(),vs=s.getVoices().filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(lang.bcp==='fil-PH'?'fil':pre));
+    const v=vs.find(v=>v.lang.replace('_','-')===lang.bcp)||vs[0];if(v)u.voice=v;
+    else if(lang.bcp==='fil-PH')status('這支手機沒有菲律賓語語音，可用「大字顯示」給對方看。');
+    u.rate=.95;s.speak(u);
+  }catch(e){status('無法念出聲音，請給對方看文字。')}
+}
+
+async function gt(text,sl,tl){
+  const u='https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl='+sl+'&tl='+tl+'&q='+encodeURIComponent(text);
+  const r=await fetch(u);if(!r.ok)throw new Error(r.status);
+  const j=await r.json();return (j[0]||[]).map(x=>x[0]||'').join('').trim();
+}
+
+async function translate(text,dir){
+  text=text.trim();if(!text||busy)return;
+  busy=true;status('翻譯中…');
+  try{
+    let out,back='';
+    if(dir==='out'){out=await gt(text,'zh-TW',gcode(cur));try{back=await gt(out,gcode(cur),'zh-TW')}catch(e){}}
+    else out=await gt(text,gcode(cur),'zh-TW');
+    if(!out)throw new Error('empty');
+    const now=new Date();
+    log.push({dir,lang:cur.k,src:text,out,back,t:now.getHours()+':'+String(now.getMinutes()).padStart(2,'0')});
+    save();drawLog();status('');
+    speak(out,dir==='out'?cur:ZH);
+    $('txt').value='';
+  }catch(e){status(navigator.onLine===false?'沒有網路，請連線後再試。':'翻譯失敗，請再試一次。')}
+  finally{busy=false}
+}
+$('tMe').addEventListener('click',()=>translate($('txt').value,'out'));
+$('tThem').addEventListener('click',()=>translate($('txt').value,'in'));
+
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function stopUI(){$('bMe').classList.remove('live');$('bThem').classList.remove('live')}
+function mic(dir){
+  if(listening){try{rec.stop()}catch(e){}return}
+  if(!SR){status('這個瀏覽器不支援語音辨識：請用 Safari 開啟，或點下方輸入框用鍵盤麥克風說話。');$('txt').focus();return}
+  // unlock speech output on iOS during a tap
+  try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}
+  rec=new SR();rec.lang=dir==='out'?'zh-TW':cur.bcp;rec.interimResults=true;rec.continuous=true;
+  heard='';listening=dir;let partial='';
+  (dir==='out'?$('bMe'):$('bThem')).classList.add('live');
+  status(dir==='out'?'請說中文，說完再按一次按鈕。':'請對方說'+cur.zh+'，說完再按一次按鈕。');
+  rec.onresult=e=>{partial='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)heard+=(heard&&dir!=='out'?' ':'')+t;else partial+=t}status('聽到：'+heard+partial)};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed')status('麥克風或語音辨識沒有開放：請到「設定 > Safari > 麥克風」及「設定 > Siri」開啟，或改用鍵盤麥克風。');else if(e.error==='no-speech')status('沒有聽到聲音，請再試一次。');else status('收音發生問題（'+e.error+'），請再試一次。')};
+  rec.onend=()=>{const d=listening;listening=null;stopUI();const t=(heard||partial).trim();heard='';if(t)translate(t,d)};
+  try{rec.start()}catch(e){listening=null;stopUI();status('麥克風啟動失敗，請再按一次。')}
+}
+$('bMe').addEventListener('click',()=>mic('out'));
+$('bThem').addEventListener('click',()=>mic('in'));
+
+drawLangs();drawLog();
+if(window.speechSynthesis){try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}}
+}
+</script>
+</body>
+</html>
