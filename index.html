@@ -149,9 +149,14 @@ function speak(text,lang){
   const s=window.speechSynthesis;if(!s){status('這個瀏覽器不能念出聲音，請直接給對方看文字。');return}
   try{
     s.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang.bcp;
-    const pre=lang.bcp.slice(0,2).toLowerCase(),vs=s.getVoices().filter(v=>v.lang.replace('_','-').toLowerCase().startsWith(lang.bcp==='fil-PH'?'fil':pre));
-    const v=vs.find(v=>v.lang.replace('_','-')===lang.bcp)||vs[0];if(v)u.voice=v;
-    else if(lang.bcp==='fil-PH')status('這支手機沒有菲律賓語語音，可用「大字顯示」給對方看。');
+    const all=s.getVoices(),norm=v=>v.lang.replace('_','-').toLowerCase();
+    const pick=b=>{const pre=b.split('-')[0].toLowerCase(),vs=all.filter(v=>norm(v)===b.toLowerCase()||norm(v).split('-')[0]===pre);return vs.find(v=>norm(v)===b.toLowerCase())||vs[0]};
+    let v=pick(lang.bcp);
+    // iPhone has no Filipino voice: read it with an English voice (numbers in English, as is common in the Philippines)
+    if(!v&&lang.bcp==='fil-PH'){v=pick('en-US');}
+    if(v){u.voice=v;u.lang=v.lang.replace('_','-')}
+    else if(lang.bcp==='fil-PH')u.lang='en-US';
+    if(!v&&all.length)status('這支手機沒有'+(lang.zh||'這個語言')+'的語音，可用「大字顯示」給對方看。');
     u.rate=.95;s.speak(u);
   }catch(e){status('無法念出聲音，請給對方看文字。')}
 }
